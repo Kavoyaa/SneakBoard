@@ -1,0 +1,96 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 15px system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; }
+  .row { display: flex; gap: .5rem; align-items: center; margin: .5rem 0; flex-wrap: wrap; }
+  .trigger { border-top: 1px solid #8886; padding: .75rem 0; }
+  .trigger b { flex: 1; }
+  input, button { font: inherit; padding: .35rem .6rem; }
+  .grow { flex: 1; }
+  input[type=number] { width: 5rem; }
+  #log { white-space: pre-wrap; max-height: 14rem; overflow: auto; border: 1px solid #8886; padding: .5rem; }
+</style>
+
+<h1>Sound triggers</h1>
+<div class="row">
+  <input id="name" class="grow" placeholder="Trigger name, e.g. table">
+  <button id="create">Create trigger</button>
+</div>
+<p id="message" role="status"></p>
+<div id="list"></div>
+
+<div class="row">
+  <button id="toggle">Start listening</button>
+  <label>Tolerance <input id="tolerance" type="number" step="0.1" min="0.1"></label>
+  <label>Min loudness <input id="loudness" type="number" step="0.01" min="0.01"></label>
+</div>
+<div id="log">Nothing heard yet.</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const say = text => $("message").textContent = text || "";
+let api, listening = false;
+
+function el(tag, props, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+async function render() {
+  const s = await api.state();
+  $("tolerance").value = s.tolerance;
+  $("loudness").value = s.loudness;
+  $("list").replaceChildren(...s.triggers.map(t => {
+    const add = el("button", { textContent: "Add training data" });
+    add.onclick = async () => {
+      add.disabled = true;
+      say("Choose a .wav file. Splitting can take a few seconds.");
+      say(await api.add_data(t.name));
+      render();
+    };
+    const del = el("button", { textContent: "Delete" });
+    del.onclick = async () => {
+      if (del.textContent === "Delete") { del.textContent = "Confirm delete"; return; }
+      await api.delete(t.name);
+      render();
+    };
+    const cmd = el("input", { className: "grow", value: t.command,
+      placeholder: "Command, e.g. firefox" });
+    cmd.oninput = () => api.set_command(t.name, cmd.value);
+    return el("div", { className: "trigger" },
+      el("div", { className: "row" },
+        el("b", { textContent: t.name }), `${t.clips} clips`, add, del),
+      el("div", { className: "row" }, cmd));
+  }));
+}
+
+async function poll() {
+  const s = await api.status();
+  listening = s.listening;
+  $("toggle").textContent = listening ? "Stop listening" : "Start listening";
+  if (s.log.length) $("log").textContent = s.log.join("\n");
+  setTimeout(poll, 300);
+}
+
+window.addEventListener("pywebviewready", () => {
+  api = window.pywebview.api;
+  $("create").onclick = async () => {
+    const error = await api.create($("name").value);
+    say(error);
+    if (!error) $("name").value = "";
+    render();
+  };
+  $("toggle").onclick = async () => {
+    if (listening) { await api.stop(); return; }
+    say("Building the model…");
+    say(await api.start());
+  };
+  for (const key of ["tolerance", "loudness"])
+    $(key).onchange = e => api.set_option(key, e.target.value);
+  render();
+  poll();
+});
+</script>
