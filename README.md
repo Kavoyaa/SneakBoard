@@ -21,6 +21,7 @@ Instead of relying on predefined sound categories, SneakBoard allows you to trai
 - **Command Execution** – Associate shell commands with recognized sounds.
 - **Adjustable Detection** – Configure recognition tolerance and minimum loudness.
 - **Live Activity Logs** – Monitor detected sounds and recognition results.
+- **Customizable Interface** – Choose between Kitty, Light and Dark themes.
 
 ## 🛠️ Tech Stack
 
@@ -40,11 +41,12 @@ Instead of relying on predefined sound categories, SneakBoard allows you to trai
 ```text
 SneakBoard/
 │
-├── app.py             # Main application and sound recognition
+├── app.py            # Main application and sound recognition
 ├── extractor.py      # Audio segmentation and onset detection
 ├── ui.html           # Desktop application interface
 ├── requirements.txt  # Python dependencies
-└── triggers/         # Generated trigger data and configuration
+├── assets/           # Screenshots and demo assets
+└── triggers/         # Local trigger data and recordings
 ```
 
 ## Installation
@@ -88,8 +90,9 @@ The SneakBoard desktop interface should open.
 ## How It Works
 
 1. **Create a Trigger:** Give your custom sound a name.
-2. **Add Training Samples:** Upload WAV recordings containing the sound you want to recognize.
+2. **Add Training Samples:** Upload WAV files or record examples directly through the application.
 3. **Extract Audio Features:** The application segments recordings into individual sound clips and extracts MFCC-based features.
+4. **Filter Clips:** Quiet and unusual recordings are set aside to help keep the training data clean.
 4. **Build the Recognition Model:** The extracted features are standardized and indexed using a nearest-neighbor model.
 5. **Start Listening:** SneakBoard monitors live microphone input and detects sound events.
 6. **Recognize and Execute:** When a sound matches a trained trigger within the configured threshold, its associated command is executed.
