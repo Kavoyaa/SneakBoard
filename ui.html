@@ -1,37 +1,58 @@
 <!doctype html>
 <meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light dark; }
-  body { font: 15px system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
-  h1 { font-size: 1.4rem; }
-  .row { display: flex; gap: .5rem; align-items: center; margin: .5rem 0; flex-wrap: wrap; }
-  .trigger { border-top: 1px solid #8886; padding: .75rem 0; }
-  .trigger b { flex: 1; }
-  input, button { font: inherit; padding: .35rem .6rem; }
-  .grow { flex: 1; }
+  :root { color-scheme: light; --bg:#ffe4ee; --card:#fff; --ink:#6b2142; --soft:#94556f; --accent:#c92f6d; --hit:#ff6fa5; --line:#ffc4da; }
+  body { font: 15px Quicksand, ui-rounded, system-ui, sans-serif; background: var(--bg); color: var(--ink); max-width: 36rem; margin: 0 auto; padding: 1.5rem 1rem; }
+  h1 { font-size: 1.8rem; font-weight: 800; margin: 0 0 1rem; text-align: center; }
+  .row { display: flex; gap: .5rem; align-items: center; margin: .6rem 0; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 8rem; }
+  input, button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .55rem 1rem; }
+  button { cursor: pointer; font-weight: 600; }
+  button:hover { border-color: var(--accent); }
+  .primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #heard { width: 15rem; height: 15rem; margin: 1rem auto; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-size: 1.8rem; font-weight: 800; overflow-wrap: anywhere; border: 10px solid var(--accent); background: repeating-radial-gradient(circle, var(--card) 0 17px, var(--line) 18px 19px); }
+  #heard span, #heard small { background: var(--card); border-radius: 8px; padding: 0 .5rem; max-width: 80%; }
+  #heard small { font-size: .75rem; font-weight: 400; color: var(--soft); }
+  #heard.knock { animation: knock .6s ease-out; }
+  @keyframes knock { from { box-shadow: 0 0 0 0 var(--hit); } to { box-shadow: 0 0 0 28px transparent; } }
+  @media (prefers-reduced-motion: reduce) { #heard.knock { animation: none; border-color: var(--hit); } }
+  .trigger { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: .5rem 1rem; margin: .75rem 0; }
+  .trigger.hit { border-color: var(--hit); box-shadow: 0 0 0 3px var(--hit); }
+  .trigger b { flex: 1; font-size: 1.15rem; }
+  .count, label, #message, summary { color: var(--soft); }
   input[type=number] { width: 5rem; }
-  #log { white-space: pre-wrap; max-height: 14rem; overflow: auto; border: 1px solid #8886; padding: .5rem; }
+  #log { white-space: pre-wrap; max-height: 12rem; overflow: auto; font-size: .85rem; }
+  #heard { position: relative; margin-top: 3rem; border-color: var(--line); }
+  #heard::before, #heard::after { content: ""; position: absolute; top: -1.6rem; width: 4.5rem; height: 4rem; background: var(--line); clip-path: polygon(50% 0, 100% 100%, 0 100%); z-index: -1; }
+  #heard::before { left: .2rem; transform: rotate(-32deg); }
+  #heard::after { right: .2rem; transform: rotate(32deg); }
+  .trigger { border: 2px solid var(--line); border-radius: 24px; }
+  .trigger b::before { content: "🐾 "; }
 </style>
 
-<h1>Sound triggers</h1>
+<h1>SneakBoard</h1>
+<div id="heard"><span id="last">Napping</span><small id="hint">Press start, then make a sound</small></div>
 <div class="row">
-  <input id="name" class="grow" placeholder="Trigger name, e.g. table">
-  <button id="create">Create trigger</button>
+  <button id="toggle" class="primary grow">Start listening</button>
 </div>
 <p id="message" role="status"></p>
 <div id="list"></div>
-
 <div class="row">
-  <button id="toggle">Start listening</button>
+  <input id="name" class="grow" placeholder="New trigger name, e.g. table">
+  <button id="create">Create trigger</button>
+</div>
+<div class="row">
   <label>Tolerance <input id="tolerance" type="number" step="0.1" min="0.1"></label>
   <label>Min loudness <input id="loudness" type="number" step="0.01" min="0.01"></label>
 </div>
-<div id="log">Nothing heard yet.</div>
+<details><summary>Activity</summary><div id="log">Nothing heard yet.</div></details>
 
 <script>
 const $ = id => document.getElementById(id);
 const say = text => $("message").textContent = text || "";
-let api, listening = false;
+let api, listening = false, seen = "";
 
 function el(tag, props, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -58,20 +79,44 @@ async function render() {
       render();
     };
     const cmd = el("input", { className: "grow", value: t.command,
-      placeholder: "Command, e.g. firefox" });
+      placeholder: "Command to run, e.g. firefox" });
     cmd.oninput = () => api.set_command(t.name, cmd.value);
-    return el("div", { className: "trigger" },
-      el("div", { className: "row" },
-        el("b", { textContent: t.name }), `${t.clips} clips`, add, del),
-      el("div", { className: "row" }, cmd));
+    const card = el("div", { className: "trigger" },
+      el("div", { className: "row" }, el("b", { textContent: t.name }),
+        el("span", { className: "count", textContent: `${t.clips} clips` })),
+      el("div", { className: "row" }, cmd),
+      el("div", { className: "row" }, add, del));
+    card.dataset.name = t.name;
+    return card;
   }));
+}
+
+function flash(name) {
+  $("last").textContent = name;
+  $("heard").classList.remove("knock");
+  void $("heard").offsetWidth;   // restart the animation
+  $("heard").classList.add("knock");
+  for (const card of $("list").children)
+    if (card.dataset.name === name) {
+      card.classList.add("hit");
+      setTimeout(() => card.classList.remove("hit"), 700);
+    }
 }
 
 async function poll() {
   const s = await api.status();
-  listening = s.listening;
-  $("toggle").textContent = listening ? "Stop listening" : "Start listening";
+  if (s.listening !== listening) {
+    listening = s.listening;
+    $("toggle").textContent = listening ? "Stop listening" : "Start listening";
+    $("last").textContent = listening ? "Listening, nya~" : "Napping";
+  }
   if (s.log.length) $("log").textContent = s.log.join("\n");
+  if (s.log[0] && s.log[0] !== seen) {
+    seen = s.log[0];
+    const match = seen.match(/^\S+\s+(.+) \(distance/);
+    if (match) flash(match[1]);
+    $("hint").textContent = seen;
+  }
   setTimeout(poll, 300);
 }
 
