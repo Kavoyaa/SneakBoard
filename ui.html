@@ -1,53 +1,79 @@
 <!doctype html>
+<html data-theme="kitty">
 <meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light; --bg:#ffe4ee; --card:#fff; --ink:#6b2142; --soft:#94556f; --accent:#c92f6d; --hit:#ff6fa5; --line:#ffc4da; }
-  body { font: 15px Quicksand, ui-rounded, system-ui, sans-serif; background: var(--bg); color: var(--ink); max-width: 36rem; margin: 0 auto; padding: 1.5rem 1rem; }
-  h1 { font-size: 1.8rem; font-weight: 800; margin: 0 0 1rem; text-align: center; }
-  .row { display: flex; gap: .5rem; align-items: center; margin: .6rem 0; flex-wrap: wrap; }
-  .grow { flex: 1; min-width: 8rem; }
-  input, button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .55rem 1rem; }
-  button { cursor: pointer; font-weight: 600; }
+  :root { color-scheme: light; --bg:#ffe4ee; --card:#fff; --ink:#6b2142; --soft:#94556f; --accent:#c92f6d; --on:#fff; --hit:#ff6fa5; --line:#ffc4da; }
+  :root[data-theme="light"] { --bg:#f5f6f8; --card:#fff; --ink:#1d2129; --soft:#5f6673; --accent:#2f5fd0; --on:#fff; --hit:#e08a00; --line:#d9dde4; }
+  :root[data-theme="dark"] { color-scheme: dark; --bg:#14161a; --card:#1e2127; --ink:#e8eaee; --soft:#9aa1ad; --accent:#7aa2ff; --on:#14161a; --hit:#ffb84d; --line:#353a44; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { font: 12.5px ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; background: var(--bg); color: var(--ink); margin: 0; padding: .6rem; }
+  .row { display: flex; gap: .3rem; align-items: center; margin: .3rem 0; }
+  .grow { flex: 1; min-width: 0; }
+  input, button, select { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: .25rem .6rem; }
+  button { cursor: pointer; font-weight: 700; }
   button:hover { border-color: var(--accent); }
-  .primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #heard { width: 15rem; height: 15rem; margin: 1rem auto; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-size: 1.8rem; font-weight: 800; overflow-wrap: anywhere; border: 10px solid var(--accent); background: repeating-radial-gradient(circle, var(--card) 0 17px, var(--line) 18px 19px); }
-  #heard span, #heard small { background: var(--card); border-radius: 8px; padding: 0 .5rem; max-width: 80%; }
-  #heard small { font-size: .75rem; font-weight: 400; color: var(--soft); }
-  #heard.knock { animation: knock .6s ease-out; }
-  @keyframes knock { from { box-shadow: 0 0 0 0 var(--hit); } to { box-shadow: 0 0 0 28px transparent; } }
-  @media (prefers-reduced-motion: reduce) { #heard.knock { animation: none; border-color: var(--hit); } }
-  .trigger { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: .5rem 1rem; margin: .75rem 0; }
+  .primary { background: var(--accent); border-color: var(--accent); color: var(--on); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* listening circle: solid fill, two thin inner rings, thick outer border */
+  #heard {
+    position: relative; width: 176px; height: 176px; margin: 26px auto 12px;
+    display: grid; place-content: center; text-align: center;
+    border: 7px solid var(--line); border-radius: 50%; background: var(--card);
+    box-shadow: inset 0 0 0 6px var(--card), inset 0 0 0 8px var(--line),
+                inset 0 0 0 14px var(--card), inset 0 0 0 16px var(--line);
+    font-size: 1.3rem; font-weight: 700; overflow-wrap: anywhere;
+  }
+  #heard span { max-width: 112px; }
+  #heard::before, #heard::after { content: ""; position: absolute; top: -17px; width: 48px; height: 43px; background: var(--line); clip-path: polygon(50% 0, 100% 100%, 0 100%); z-index: -1; }
+  #heard::before { left: 2px; transform: rotate(-32deg); }
+  #heard::after { right: 2px; transform: rotate(32deg); }
+  :root[data-theme="kitty"] #last { font-family: "Comic Sans MS", "Comic Neue", cursive; }
+  :root:not([data-theme="kitty"]) #heard::before, :root:not([data-theme="kitty"]) #heard::after { display: none; }
+  button svg { width: 1.1em; height: 1.1em; vertical-align: -.15em; margin-right: .3em; fill: currentColor; }
+  .knock { animation: knock .6s ease-out; }
+  @keyframes knock { from { outline: 0 solid var(--hit); } to { outline: 16px solid transparent; } }
+  .trigger { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: .25rem .5rem; margin: .4rem 0; }
   .trigger.hit { border-color: var(--hit); box-shadow: 0 0 0 3px var(--hit); }
-  .trigger b { flex: 1; font-size: 1.15rem; }
-  .count, label, #message, summary { color: var(--soft); }
-  input[type=number] { width: 5rem; }
-  #log { white-space: pre-wrap; max-height: 12rem; overflow: auto; font-size: .85rem; }
-  #heard { position: relative; margin-top: 3rem; border-color: var(--line); }
-  #heard::before, #heard::after { content: ""; position: absolute; top: -1.6rem; width: 4.5rem; height: 4rem; background: var(--line); clip-path: polygon(50% 0, 100% 100%, 0 100%); z-index: -1; }
-  #heard::before { left: .2rem; transform: rotate(-32deg); }
-  #heard::after { right: .2rem; transform: rotate(32deg); }
-  .trigger { border: 2px solid var(--line); border-radius: 24px; }
-  .trigger b::before { content: "🐾 "; }
+  .count, #message, summary, label { color: var(--soft); }
+  #message { margin: .3rem 0; min-height: 1em; }
+  input[type=number] { width: 4.5rem; }
+  #log { white-space: pre-wrap; max-height: 8rem; overflow: auto; font-size: .8rem; }
+  #recorder { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .7rem; padding: 1rem; text-align: center; }
+  #cue { width: 8rem; height: 8rem; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 6px solid var(--line); font-size: 1.8rem; font-weight: 700; }
+  #cue.knock { border-color: var(--accent); }
+  progress { width: 80%; accent-color: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .knock { animation: none; } }
 </style>
 
-<h1>SneakBoard</h1>
-<div id="heard"><span id="last">Napping</span><small id="hint">Press start, then make a sound</small></div>
-<div class="row">
-  <button id="toggle" class="primary grow">Start listening</button>
-</div>
+<div id="heard"><span id="last">Napping</span></div>
+<button id="toggle" class="primary" style="width:100%">Start listening</button>
 <p id="message" role="status"></p>
 <div id="list"></div>
 <div class="row">
-  <input id="name" class="grow" placeholder="New trigger name, e.g. table">
-  <button id="create">Create trigger</button>
+  <input id="name" class="grow" placeholder="New trigger name">
+  <button id="create">Create</button>
 </div>
-<div class="row">
-  <label>Tolerance <input id="tolerance" type="number" step="0.1" min="0.1"></label>
-  <label>Min loudness <input id="loudness" type="number" step="0.01" min="0.01"></label>
+<details><summary>Settings and activity</summary>
+  <div class="row"><label class="grow" for="theme">Theme</label>
+    <select id="theme"><option value="kitty">Kitty</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+  <div class="row"><label class="grow">Tolerance</label><input id="tolerance" type="number" step="0.1" min="0.1"></div>
+  <div class="row"><label class="grow">Min loudness</label><input id="loudness" type="number" step="0.01" min="0.01"></div>
+  <div id="log">Nothing heard yet.</div>
+</details>
+
+<div id="recorder" hidden>
+  <b id="rectitle"></b>
+  <div id="cue"></div>
+  <div id="rectime"></div>
+  <progress id="bar" max="60" value="0"></progress>
+  <div class="row"><button id="save" class="primary">Save now</button><button id="cancel">Cancel</button></div>
 </div>
-<details><summary>Activity</summary><div id="log">Nothing heard yet.</div></details>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -60,47 +86,115 @@ function el(tag, props, ...children) {
   return node;
 }
 
+function button(text, title, action) {
+  const b = el("button", { textContent: text, title });
+  b.onclick = () => action(b);
+  return b;
+}
+
+function showStatus() {
+  const kitty = document.documentElement.dataset.theme === "kitty";
+  $("last").textContent = listening ? (kitty ? "Listening, nya~" : "Listening")
+                                    : (kitty ? "Napping" : "Idle");
+}
+
+function applyTheme(theme) {
+  if (document.documentElement.dataset.theme === theme) return;
+  document.documentElement.dataset.theme = $("theme").value = theme;
+  showStatus();
+}
+
+const ICONS = {
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.9V21h-2v-3.1A7 7 0 0 1 5 11z",
+  plus: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"
+};
+
+function withIcon(b, icon) {
+  b.insertAdjacentHTML("afterbegin",
+    `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>`);
+  return b;
+}
+
+function folderButton(name) {
+  const b = button("Folder", "Open training data", async () => say(await api.open_folder(name)));
+  b.insertAdjacentHTML("afterbegin",
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6l2 2h10v12H3z"/></svg>');
+  return b;
+}
+
+function pulse(node) {
+  node.classList.remove("knock");
+  void node.offsetWidth;   // restart the animation
+  node.classList.add("knock");
+}
+
 async function render() {
   const s = await api.state();
   $("tolerance").value = s.tolerance;
   $("loudness").value = s.loudness;
+  applyTheme(s.theme);
   $("list").replaceChildren(...s.triggers.map(t => {
-    const add = el("button", { textContent: "Add training data" });
-    add.onclick = async () => {
-      add.disabled = true;
-      say("Choose a .wav file. Splitting can take a few seconds.");
-      say(await api.add_data(t.name));
-      render();
-    };
-    const del = el("button", { textContent: "Delete" });
-    del.onclick = async () => {
-      if (del.textContent === "Delete") { del.textContent = "Confirm delete"; return; }
-      await api.delete(t.name);
-      render();
-    };
-    const cmd = el("input", { className: "grow", value: t.command,
-      placeholder: "Command to run, e.g. firefox" });
+    const cmd = el("input", { className: "grow", value: t.command, placeholder: "Command, e.g. firefox" });
     cmd.oninput = () => api.set_command(t.name, cmd.value);
     const card = el("div", { className: "trigger" },
-      el("div", { className: "row" }, el("b", { textContent: t.name }),
-        el("span", { className: "count", textContent: `${t.clips} clips` })),
+      el("div", { className: "row" },
+        el("b", { className: "grow title", textContent: t.name }),
+        el("span", { className: "count", textContent: t.clips + " clips" }),
+        button("✕", "Delete trigger", async b => {
+          if (b.textContent === "✕") { b.textContent = "Sure?"; return; }
+          await api.delete(t.name);
+          render();
+        })),
       el("div", { className: "row" }, cmd),
-      el("div", { className: "row" }, add, del));
+      el("div", { className: "row" },
+        withIcon(button("Record", "Record 60 seconds", () => record(t.name)), "mic"),
+        withIcon(button("Add file", "Add a .wav file", async b => {
+          b.disabled = true;
+          say("Adding clips…");
+          say(await api.add_data(t.name));
+          render();
+        }), "plus"),
+        folderButton(t.name)));
     card.dataset.name = t.name;
     return card;
   }));
 }
 
-function flash(name) {
-  $("last").textContent = name;
-  $("heard").classList.remove("knock");
-  void $("heard").offsetWidth;   // restart the animation
-  $("heard").classList.add("knock");
-  for (const card of $("list").children)
-    if (card.dataset.name === name) {
-      card.classList.add("hit");
-      setTimeout(() => card.classList.remove("hit"), 700);
+async function record(name) {
+  const error = await api.record(name);
+  if (error) { say(error); return; }
+  $("rectitle").textContent = "Recording: " + name;
+  $("save").disabled = $("cancel").disabled = false;
+  $("cue").textContent = "";
+  $("recorder").hidden = false;
+  let beat = -1;
+  const tick = async () => {
+    const r = await api.record_status();
+    if (!r.active) {
+      $("recorder").hidden = true;
+      say(r.result);
+      render();
+      return;
     }
+    $("bar").max = r.seconds;
+    $("bar").value = Math.max(0, r.elapsed);
+    if (r.elapsed < 0) {
+      $("cue").textContent = Math.ceil(-r.elapsed);
+      $("rectime").textContent = "Get ready…";
+    } else if (r.elapsed >= r.seconds) {
+      $("cue").textContent = "…";
+      $("rectime").textContent = "Saving clips";
+    } else {
+      $("rectime").textContent = Math.ceil(r.seconds - r.elapsed) + " s left. One tap per pulse.";
+      if (Math.floor(r.elapsed) !== beat) {
+        beat = Math.floor(r.elapsed);
+        $("cue").textContent = "Tap!";
+        pulse($("cue"));
+      }
+    }
+    setTimeout(tick, 80);
+  };
+  tick();
 }
 
 async function poll() {
@@ -108,14 +202,21 @@ async function poll() {
   if (s.listening !== listening) {
     listening = s.listening;
     $("toggle").textContent = listening ? "Stop listening" : "Start listening";
-    $("last").textContent = listening ? "Listening, nya~" : "Napping";
+    showStatus();
   }
   if (s.log.length) $("log").textContent = s.log.join("\n");
   if (s.log[0] && s.log[0] !== seen) {
     seen = s.log[0];
     const match = seen.match(/^\S+\s+(.+) \(distance/);
-    if (match) flash(match[1]);
-    $("hint").textContent = seen;
+    if (match) {
+      $("last").textContent = match[1];
+      pulse($("heard"));
+      for (const card of $("list").children)
+        if (card.dataset.name === match[1]) {
+          card.classList.add("hit");
+          setTimeout(() => card.classList.remove("hit"), 700);
+        }
+    }
   }
   setTimeout(poll, 300);
 }
@@ -133,8 +234,20 @@ window.addEventListener("pywebviewready", () => {
     say("Building the model…");
     say(await api.start());
   };
+  $("theme").onchange = e => { api.set_theme(e.target.value); applyTheme(e.target.value); };
   for (const key of ["tolerance", "loudness"])
     $(key).onchange = e => api.set_option(key, e.target.value);
+  const end = cancel => {
+    $("save").disabled = $("cancel").disabled = true;
+    api.end_recording(cancel);
+  };
+  $("save").onclick = () => end(false);
+  $("cancel").onclick = () => end(true);
+  window.addEventListener("focus", async () => {   // refresh counts after editing files
+    for (const t of (await api.state()).triggers)
+      for (const card of $("list").children)
+        if (card.dataset.name === t.name) card.querySelector(".count").textContent = t.clips + " clips";
+  });
   render();
   poll();
 });
