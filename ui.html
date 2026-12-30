@@ -7,69 +7,120 @@
   :root[data-theme="light"] { --bg:#f5f6f8; --card:#fff; --ink:#1d2129; --soft:#5f6673; --accent:#2f5fd0; --on:#fff; --hit:#e08a00; --line:#d9dde4; }
   :root[data-theme="dark"] { color-scheme: dark; --bg:#14161a; --card:#1e2127; --ink:#e8eaee; --soft:#9aa1ad; --accent:#7aa2ff; --on:#14161a; --hit:#ffb84d; --line:#353a44; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { font: 12.5px ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; background: var(--bg); color: var(--ink); margin: 0; padding: .6rem; }
   .row { display: flex; gap: .3rem; align-items: center; margin: .3rem 0; }
-  .grow { flex: 1; min-width: 0; }
-  input, button, select { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: .25rem .6rem; }
+  .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  input, button, select { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: .3rem .6rem; }
   button { cursor: pointer; font-weight: 700; }
   button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: wait; }
   .primary { background: var(--accent); border-color: var(--accent); color: var(--on); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  /* listening circle: solid fill, two thin inner rings, thick outer border */
+  svg { width: 1.2em; height: 1.2em; vertical-align: -.25em; fill: currentColor; }
+
+  /* listening circle: greyed and resting when idle */
   #heard {
-    position: relative; width: 176px; height: 176px; margin: 26px auto 12px;
+    position: relative; width: 176px; height: 176px; margin: 26px auto 14px;
     display: grid; place-content: center; text-align: center;
-    border: 7px solid var(--line); border-radius: 50%; background: var(--card);
+    border: 7px solid var(--line); border-radius: 50%; background: var(--card); color: var(--soft);
     box-shadow: inset 0 0 0 6px var(--card), inset 0 0 0 8px var(--line),
                 inset 0 0 0 14px var(--card), inset 0 0 0 16px var(--line);
-    font-size: 1.3rem; font-weight: 700; overflow-wrap: anywhere;
+    font-size: 1.3rem; font-weight: 700; overflow-wrap: anywhere; transition: border-color .3s;
   }
-  #heard span { max-width: 112px; }
-  #heard::before, #heard::after { content: ""; position: absolute; top: -17px; width: 48px; height: 43px; background: var(--line); clip-path: polygon(50% 0, 100% 100%, 0 100%); z-index: -1; }
-  #heard::before { left: 2px; transform: rotate(-32deg); }
-  #heard::after { right: 2px; transform: rotate(32deg); }
+  #last { max-width: 112px; }
+  #heard::before, #heard::after { content: ""; position: absolute; top: -13px; width: 48px; height: 43px; background: var(--line); clip-path: polygon(50% 0, 100% 100%, 0 100%); z-index: -1; transition: .3s; }
+  #heard::before { left: -3px; transform: rotate(-55deg); }
+  #heard::after { right: -3px; transform: rotate(55deg); }
+
+  /* listening: ears perk up, border lights up, halo spreads */
+  .on #heard { border-color: var(--accent); color: var(--ink); }
+  .on #heard::before, .on #heard::after { top: -17px; background: var(--accent); }
+  .on #heard::before { left: 2px; transform: rotate(-32deg); }
+  .on #heard::after { right: 2px; transform: rotate(32deg); }
+  #halo { position: absolute; inset: -7px; border: 3px solid var(--accent); border-radius: 50%; opacity: 0; pointer-events: none; }
+  .on #halo { animation: halo 1.8s ease-out infinite; }
+  @keyframes halo { from { transform: scale(1); opacity: .7; } to { transform: scale(1.22); opacity: 0; } }
   :root[data-theme="kitty"] #last { font-family: "Comic Sans MS", "Comic Neue", cursive; }
   :root:not([data-theme="kitty"]) #heard::before, :root:not([data-theme="kitty"]) #heard::after { display: none; }
-  button svg { width: 1.1em; height: 1.1em; vertical-align: -.15em; margin-right: .3em; fill: currentColor; }
   .knock { animation: knock .6s ease-out; }
   @keyframes knock { from { outline: 0 solid var(--hit); } to { outline: 16px solid transparent; } }
-  .trigger { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: .25rem .5rem; margin: .4rem 0; }
+
+  /* solid button starts, outlined button stops */
+  #toggle { width: 100%; padding: .6rem; font-size: 1.05em; border-color: var(--accent); background: var(--accent); color: var(--on); }
+  .on #toggle { background: var(--card); color: var(--accent); }
+  #toggle svg { margin-right: .4em; }
+
+  #message { color: var(--soft); margin: .4rem 0; text-align: center; }
+  #message:empty { display: none; }
+  .trigger { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: .2rem .5rem; margin: .4rem 0; }
   .trigger.hit { border-color: var(--hit); box-shadow: 0 0 0 3px var(--hit); }
-  .count, #message, summary, label { color: var(--soft); }
-  #message { margin: .3rem 0; min-height: 1em; }
+  .trigger input { border-width: 0 0 2px; border-radius: 0; padding: .2rem 0; }
+  .trigger button { color: var(--accent); padding: .25rem .5rem; }
+  .trigger .del { border-color: transparent; }
+  .actions { flex-wrap: wrap; }
+  .count, summary, label { color: var(--soft); }
+  details { margin-top: .6rem; }
+  summary { cursor: pointer; }
   input[type=number] { width: 4.5rem; }
   #log { white-space: pre-wrap; max-height: 8rem; overflow: auto; font-size: .8rem; }
-  #recorder { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .7rem; padding: 1rem; text-align: center; }
-  #cue { width: 8rem; height: 8rem; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 6px solid var(--line); font-size: 1.8rem; font-weight: 700; }
-  #cue.knock { border-color: var(--accent); }
+
+  /* recorder: the ring closes in, the circle fills on each tap */
+  #recorder { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1rem; padding: 1rem; text-align: center; }
+  #recorder.lit { background: color-mix(in srgb, var(--accent) 18%, var(--bg)); }
+  #beat { position: relative; width: 130px; height: 130px; margin: 40px 0; }
+  #cue, #ring { position: absolute; inset: 0; border-radius: 50%; }
+  #cue { display: grid; place-items: center; background: var(--card); border: 6px solid var(--line); font-size: 2.4rem; font-weight: 700; }
+  .lit #cue { background: var(--accent); border-color: var(--accent); color: var(--on); transform: scale(1.08); }
+  #ring { border: 4px solid var(--accent); }
   progress { width: 80%; accent-color: var(--accent); }
-  @media (prefers-reduced-motion: reduce) { .knock { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .knock, .on #halo { animation: none; } #ring { display: none; } }
+
+  /* responsive layout */
+  main { max-width: 1100px; margin: 0 auto; }
+  #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: .5rem; margin: .5rem 0; }
+  .trigger { margin: 0; min-width: 0; }
+  @media (min-width: 640px) {
+    main { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+    #side { position: sticky; top: .6rem; }
+  }
+  @media (min-width: 900px) and (min-height: 600px) {
+    body { font-size: 14px; }
+    main { grid-template-columns: 300px minmax(0, 1fr); }
+    #heard { zoom: 1.2; }
+  }
+  @media (max-height: 560px) { #heard { zoom: .75; } }
 </style>
 
-<div id="heard"><span id="last">Napping</span></div>
-<button id="toggle" class="primary" style="width:100%">Start listening</button>
+<main>
+<section id="side">
+<div id="heard"><span id="halo"></span><span id="last">Napping</span></div>
+<button id="toggle"></button>
 <p id="message" role="status"></p>
+</section>
+<section>
 <div id="list"></div>
 <div class="row">
   <input id="name" class="grow" placeholder="New trigger name">
   <button id="create">Create</button>
 </div>
-<details><summary>Settings and activity</summary>
+<details><summary>Settings</summary>
   <div class="row"><label class="grow" for="theme">Theme</label>
     <select id="theme"><option value="kitty">Kitty</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
-  <div class="row"><label class="grow">Tolerance</label><input id="tolerance" type="number" step="0.1" min="0.1"></div>
-  <div class="row"><label class="grow">Min loudness</label><input id="loudness" type="number" step="0.01" min="0.01"></div>
-  <div id="log">Nothing heard yet.</div>
+  <div class="row"><label class="grow" for="tolerance">Tolerance</label><input id="tolerance" type="number" step="0.1" min="0.1"></div>
+  <div class="row"><label class="grow" for="loudness">Min loudness</label><input id="loudness" type="number" step="0.01" min="0.01"></div>
+  <details><summary>Activity log</summary><div id="log">Nothing heard yet.</div></details>
 </details>
+</section>
+</main>
 
 <div id="recorder" hidden>
   <b id="rectitle"></b>
-  <div id="cue"></div>
+  <div id="beat"><div id="cue"></div><div id="ring"></div></div>
   <div id="rectime"></div>
   <progress id="bar" max="60" value="0"></progress>
   <div class="row"><button id="save" class="primary">Save now</button><button id="cancel">Cancel</button></div>
@@ -78,7 +129,17 @@
 <script>
 const $ = id => document.getElementById(id);
 const say = text => $("message").textContent = text || "";
-let api, listening = false, seen = "";
+let api, listening = false, seen = "", ending = false;
+
+const ICONS = {
+  play: "M8 5v14l11-7z",
+  stop: "M6 6h12v12H6z",
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.9V21h-2v-3.1A7 7 0 0 1 5 11z",
+  plus: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z",
+  folder: "M3 5h6l2 2h10v12H3z",
+  trash: "M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7z"
+};
+const svg = icon => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>`;
 
 function el(tag, props, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -86,8 +147,10 @@ function el(tag, props, ...children) {
   return node;
 }
 
-function button(text, title, action) {
-  const b = el("button", { textContent: text, title });
+const clips = n => n + (n === 1 ? " clip" : " clips");
+
+function iconButton(icon, label, title, action) {
+  const b = el("button", { title, innerHTML: svg(icon) + " " + label });
   b.onclick = () => action(b);
   return b;
 }
@@ -96,30 +159,14 @@ function showStatus() {
   const kitty = document.documentElement.dataset.theme === "kitty";
   $("last").textContent = listening ? (kitty ? "Listening, nya~" : "Listening")
                                     : (kitty ? "Napping" : "Idle");
+  document.body.classList.toggle("on", listening);
+  $("toggle").innerHTML = listening ? svg("stop") + "Stop listening" : svg("play") + "Start listening";
 }
 
 function applyTheme(theme) {
   if (document.documentElement.dataset.theme === theme) return;
   document.documentElement.dataset.theme = $("theme").value = theme;
   showStatus();
-}
-
-const ICONS = {
-  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.9V21h-2v-3.1A7 7 0 0 1 5 11z",
-  plus: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"
-};
-
-function withIcon(b, icon) {
-  b.insertAdjacentHTML("afterbegin",
-    `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>`);
-  return b;
-}
-
-function folderButton(name) {
-  const b = button("Folder", "Open training data", async () => say(await api.open_folder(name)));
-  b.insertAdjacentHTML("afterbegin",
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6l2 2h10v12H3z"/></svg>');
-  return b;
 }
 
 function pulse(node) {
@@ -138,23 +185,25 @@ async function render() {
     cmd.oninput = () => api.set_command(t.name, cmd.value);
     const card = el("div", { className: "trigger" },
       el("div", { className: "row" },
-        el("b", { className: "grow title", textContent: t.name }),
-        el("span", { className: "count", textContent: t.clips + " clips" }),
-        button("✕", "Delete trigger", async b => {
-          if (b.textContent === "✕") { b.textContent = "Sure?"; return; }
+        el("div", { className: "grow" },
+          el("b", { textContent: t.name }), " ",
+          el("span", { className: "count", textContent: clips(t.clips) })),
+        el("button", { className: "del", textContent: "Delete", onclick: async e => {
+          const b = e.currentTarget;
+          if (b.textContent !== "Sure?") { b.textContent = "Sure?"; return; }
           await api.delete(t.name);
           render();
-        })),
+        } })),
       el("div", { className: "row" }, cmd),
-      el("div", { className: "row" },
-        withIcon(button("Record", "Record 60 seconds", () => record(t.name)), "mic"),
-        withIcon(button("Add file", "Add a .wav file", async b => {
+      el("div", { className: "row actions" },
+        iconButton("mic", "Record", "Record 60 seconds", () => record(t.name)),
+        iconButton("plus", "Add file", "Add a .wav file", async b => {
           b.disabled = true;
           say("Adding clips…");
           say(await api.add_data(t.name));
           render();
-        }), "plus"),
-        folderButton(t.name)));
+        }),
+        iconButton("folder", "Folder", "Open training data", async () => say(await api.open_folder(t.name)))));
     card.dataset.name = t.name;
     return card;
   }));
@@ -163,45 +212,57 @@ async function render() {
 async function record(name) {
   const error = await api.record(name);
   if (error) { say(error); return; }
+  say("");
+  ending = false;
   $("rectitle").textContent = "Recording: " + name;
   $("save").disabled = $("cancel").disabled = false;
-  $("cue").textContent = "";
   $("recorder").hidden = false;
-  let beat = -1;
-  const tick = async () => {
+  let start = null, total = 60, done = false;
+
+  // keep a local clock in step with the recorder, so the animation stays smooth
+  const sync = async () => {
     const r = await api.record_status();
     if (!r.active) {
+      done = true;
       $("recorder").hidden = true;
       say(r.result);
       render();
       return;
     }
-    $("bar").max = r.seconds;
-    $("bar").value = Math.max(0, r.elapsed);
-    if (r.elapsed < 0) {
-      $("cue").textContent = Math.ceil(-r.elapsed);
-      $("rectime").textContent = "Get ready…";
-    } else if (r.elapsed >= r.seconds) {
-      $("cue").textContent = "…";
-      $("rectime").textContent = "Saving clips";
-    } else {
-      $("rectime").textContent = Math.ceil(r.seconds - r.elapsed) + " s left. One tap per pulse.";
-      if (Math.floor(r.elapsed) !== beat) {
-        beat = Math.floor(r.elapsed);
-        $("cue").textContent = "Tap!";
-        pulse($("cue"));
-      }
-    }
-    setTimeout(tick, 80);
+    total = r.seconds;
+    const guess = performance.now() / 1000 - r.elapsed;
+    start = start === null || Math.abs(guess - start) > 0.15 ? guess : Math.min(start, guess);
+    setTimeout(sync, 200);
   };
-  tick();
+
+  const draw = () => {
+    if (done) return;
+    if (start !== null) {
+      const t = performance.now() / 1000 - start;
+      const into = t - Math.floor(t);          // 0 to 1 within each second
+      const saving = ending || t >= total;
+      const lit = !saving && t >= 0 && into < 0.3;
+      $("recorder").classList.toggle("lit", lit);
+      $("ring").hidden = saving;
+      $("ring").style.transform = `scale(${1.7 - 0.7 * into})`;   // lands on the next beat
+      $("ring").style.opacity = 0.2 + 0.8 * into;
+      $("cue").textContent = saving ? "…" : t < 0 ? Math.ceil(-t) : lit ? "TAP" : "";
+      $("rectime").textContent = saving ? "Saving clips"
+        : t < 0 ? "Get ready. Tap when the circle fills."
+        : `Tap ${Math.floor(t) + 1} of ${total}`;
+      $("bar").max = total;
+      $("bar").value = Math.max(0, t);
+    }
+    requestAnimationFrame(draw);
+  };
+  sync();
+  draw();
 }
 
 async function poll() {
   const s = await api.status();
   if (s.listening !== listening) {
     listening = s.listening;
-    $("toggle").textContent = listening ? "Stop listening" : "Start listening";
     showStatus();
   }
   if (s.log.length) $("log").textContent = s.log.join("\n");
@@ -221,6 +282,7 @@ async function poll() {
   setTimeout(poll, 300);
 }
 
+showStatus();
 window.addEventListener("pywebviewready", () => {
   api = window.pywebview.api;
   $("create").onclick = async () => {
@@ -231,13 +293,18 @@ window.addEventListener("pywebviewready", () => {
   };
   $("toggle").onclick = async () => {
     if (listening) { await api.stop(); return; }
-    say("Building the model…");
+    $("toggle").disabled = true;
+    $("toggle").textContent = "Waking up…";
     say(await api.start());
+    $("toggle").disabled = false;
+    showStatus();
+    listening = false;   // let the next poll repaint with the real state
   };
   $("theme").onchange = e => { api.set_theme(e.target.value); applyTheme(e.target.value); };
   for (const key of ["tolerance", "loudness"])
     $(key).onchange = e => api.set_option(key, e.target.value);
   const end = cancel => {
+    ending = true;
     $("save").disabled = $("cancel").disabled = true;
     api.end_recording(cancel);
   };
@@ -246,7 +313,7 @@ window.addEventListener("pywebviewready", () => {
   window.addEventListener("focus", async () => {   // refresh counts after editing files
     for (const t of (await api.state()).triggers)
       for (const card of $("list").children)
-        if (card.dataset.name === t.name) card.querySelector(".count").textContent = t.clips + " clips";
+        if (card.dataset.name === t.name) card.querySelector(".count").textContent = clips(t.clips);
   });
   render();
   poll();

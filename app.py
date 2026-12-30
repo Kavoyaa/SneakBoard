@@ -23,7 +23,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "triggers")
 CONFIG = os.path.join(DATA, "config.json")
 HISTORY = int(0.5 * SR)
-PREP, SECONDS = 3, 60   # countdown, then recording length
+PREP, SECONDS = 5, 60   # countdown, then recording length
 
 
 class Api:
@@ -258,6 +258,6 @@ if __name__ == "__main__":
     api = Api()
     api._window = webview.create_window(
         "SneakBoard", os.path.join(BASE, "ui.html"),
-        js_api=api, width=360, height=540, min_size=(320, 420))
+        js_api=api, width=360, height=600, min_size=(340, 480))
     webview.start(gui="qt" if sys.platform.startswith("linux") else None)
     api.stop()
