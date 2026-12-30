@@ -96,17 +96,6 @@ The SneakBoard desktop interface should open.
 5. **Start Listening:** SneakBoard monitors live microphone input and detects sound events.
 6. **Recognize and Execute:** When a sound matches a trained trigger within the configured threshold, its associated command is executed.
 
-## Configuration
-
-SneakBoard provides two adjustable detection parameters:
-
-| Parameter | Description |
-|---|---|
-| Tolerance | Controls how closely an incoming sound must match the training samples. |
-| Minimum Loudness | Sets the minimum audio amplitude required to consider a sound event. |
-
-Trigger configurations and training samples are stored locally in the `triggers/` directory.
-
 ## 🔒 Security Note
 
 SneakBoard can execute user-configured shell commands. Only configure commands that you understand and trust. Commands are executed with the permissions of the current user.
