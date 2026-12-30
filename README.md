@@ -10,9 +10,7 @@ Instead of relying on predefined sound categories, SneakBoard allows you to trai
 
 **[Watch SneakBoard in Action](YOUR_DEMO_VIDEO_LINK)**
 
-<!-- Add a screenshot or GIF of the application here -->
-
-<!-- ![SneakBoard Demo](assets/demo.gif) -->
+![SneakBoard Interface](assets/sneakboard.png) 
 
 ## Features
 
