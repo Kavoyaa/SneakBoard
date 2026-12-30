@@ -4,31 +4,26 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from collections import deque
- 
+
 import librosa
 import numpy as np
 import sounddevice as sd
 import webview
 from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
- 
-from extractor import SR, BEFORE, LENGTH, extract, find_onsets
- 
+
+from extractor import SR, BEFORE, LENGTH, describe, extract, find_onsets
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "triggers")
 CONFIG = os.path.join(DATA, "config.json")
 HISTORY = int(0.5 * SR)
- 
- 
-def describe(clip):
-    clip = librosa.util.fix_length(clip, size=LENGTH)
-    mfcc = librosa.feature.mfcc(y=clip, sr=SR, n_mfcc=20)[1:]
-    return np.concatenate([mfcc.mean(axis=1), mfcc.std(axis=1)])
- 
- 
+
+
 class Api:
     def __init__(self):
         os.makedirs(DATA, exist_ok=True)
@@ -40,28 +35,28 @@ class Api:
         self._thread = None
         self._stop = threading.Event()
         self._window = None
- 
+
     def _save(self):
         with open(CONFIG, "w") as f:
             json.dump(self._cfg, f, indent=2)
- 
+
     def _say(self, text):
         self._log.appendleft(f"{time.strftime('%H:%M:%S')}  {text}")
- 
+
     def _clips(self, name):
         return glob.glob(os.path.join(DATA, name, "*.wav"))
- 
+
     # called from the UI
     def state(self):
         triggers = [{"name": n, "command": t["command"], "clips": len(self._clips(n))}
                     for n, t in self._cfg["triggers"].items()]
         return {"triggers": triggers, "tolerance": self._cfg["tolerance"],
                 "loudness": self._cfg["loudness"]}
- 
+
     def status(self):
         alive = bool(self._thread and self._thread.is_alive())
         return {"listening": alive, "log": list(self._log)}
- 
+
     def create(self, name):
         name = name.strip()
         if not re.fullmatch(r"[\w -]{1,40}", name):
@@ -73,13 +68,13 @@ class Api:
         self._cfg["triggers"][name] = {"command": ""}
         self._save()
         return ""
- 
+
     def delete(self, name):
         self.stop()
         if self._cfg["triggers"].pop(name, None) is not None:
             shutil.rmtree(os.path.join(DATA, name), ignore_errors=True)
             self._save()
- 
+
     def add_data(self, name):
         dialog = getattr(webview, "FileDialog", None)
         kind = dialog.OPEN if dialog else webview.OPEN_DIALOG
@@ -89,21 +84,22 @@ class Api:
             return ""
         self.stop()
         try:
-            count = sum(extract(p, os.path.join(DATA, name)) for p in paths)
+            results = [extract(p, os.path.join(DATA, name)) for p in paths]
         except Exception as e:
             return f"Could not read that file: {e}"
-        return f"Added {count} clips to {name}."
- 
+        kept, bad = (sum(column) for column in zip(*results))
+        return f"Added {kept} clips to {name}, set aside {bad} odd ones."
+
     def set_command(self, name, command):
         self._cfg["triggers"][name]["command"] = command.strip()
         self._save()
- 
+
     def set_option(self, key, value):
         if key in ("tolerance", "loudness") and float(value) > 0:
             self.stop()
             self._cfg[key] = float(value)
             self._save()
- 
+
     def start(self):
         if self.status()["listening"]:
             return ""
@@ -125,7 +121,7 @@ class Api:
             d, _ = NearestNeighbors(n_neighbors=2).fit(own).kneighbors(own)
             limits[name] = np.percentile(d[:, 1], 95) * self._cfg["tolerance"]
         model = (NearestNeighbors(n_neighbors=1).fit(X), scaler, labels, limits)
- 
+
         describe(np.zeros(LENGTH, dtype="float32"))   # warm up librosa
         find_onsets(np.zeros(SR, dtype="float32"))
         self._stop = threading.Event()
@@ -133,12 +129,12 @@ class Api:
             target=self._listen, args=(model, self._stop), daemon=True)
         self._thread.start()
         return ""
- 
+
     def stop(self):
         self._stop.set()
         if self._thread:
             self._thread.join(timeout=2)
- 
+
     # live microphone
     def _listen(self, model, stop):
         try:
@@ -163,7 +159,7 @@ class Api:
                     pos = min(done - cut, len(buf))
         except Exception as e:
             self._say(f"Stopped: {e}")
- 
+
     def _handle(self, model, window, trig, last_run):
         nearest, scaler, labels, limits = model
         near = [o for o in find_onsets(window) if abs(o - trig) <= int(0.1 * SR)]
@@ -181,13 +177,12 @@ class Api:
                 last_run[name] = time.time()
                 subprocess.Popen(command, shell=True)
         return start + LENGTH
- 
- 
+
+
 if __name__ == "__main__":
     api = Api()
     api._window = webview.create_window(
         "Sound triggers", os.path.join(BASE, "ui.html"),
         js_api=api, width=640, height=720)
-    webview.start(gui="qt")
+    webview.start(gui="qt" if sys.platform.startswith("linux") else None)
     api.stop()
- 
