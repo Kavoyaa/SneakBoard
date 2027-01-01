@@ -1,116 +1,108 @@
+<div align="center">
+
+<img src="assets/sneakboardbanner.png" alt="SneakBoard banner" width="700">
+
 # SneakBoard
-Run custom scripts based on sound detection.
 
-SneakBoard is a desktop application that listens for user-defined sounds, recognizes them using audio feature extraction and machine learning, and executes commands when a matching sound is detected.
+Knock on something. Run anything.
 
-Instead of relying on predefined sound categories, SneakBoard allows you to train your own sound triggers using WAV recordings.
+![License](https://img.shields.io/badge/license-GPLv3-blue)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
+![ML](https://img.shields.io/badge/model-k--NN-c92f6d)
+![scikit-learn](https://img.shields.io/badge/built_with-scikit--learn-F7931E)
+![UI](https://img.shields.io/badge/UI-pywebview-6b2142)
+![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS-555555)
 
-# Demo
-<!-- Add your demo video link here -->
+</div>
 
-**[Watch SneakBoard in Action](YOUR_DEMO_VIDEO_LINK)**
+---
 
-![SneakBoard Interface](assets/sneakboard.png) 
+SneakBoard is a desktop app that turns sounds into shortcuts. Teach it the sounds you want, such as a knock on your table or a tap on metal, and give each one a command. When SneakBoard hears that sound through your microphone, it runs the command. Anything unfamiliar is ignored.
+
+<div align="center">
+
+<img src="assets/sneakboard.png" alt="SneakBoard interface" width="300">
+
+</div>
+
+
+## Demo
+**[Watch SneakBoard DEMO video](https://drive.google.com/drive/folders/1D7vE6u0ahadUI9V9xbNtDTW6e7blBRxO)**
+
 
 ## Features
 
-- **Custom Sound Triggers** – Create and manage your own sound categories.
-- **Audio Training** – Upload WAV recordings to build a dataset for each trigger.
-- **Sound Recognition** – Extract MFCC features and use nearest-neighbor matching to identify sounds.
-- **Real-Time Listening** – Detect sounds through your microphone.
-- **Command Execution** – Associate shell commands with recognized sounds.
-- **Adjustable Detection** – Configure recognition tolerance and minimum loudness.
-- **Live Activity Logs** – Monitor detected sounds and recognition results.
-- **Customizable Interface** – Choose between Kitty, Light and Dark themes.
-
-## 🛠️ Tech Stack
-
-| Technology | Purpose |
-|---|---|
-| Python | Core application logic |
-| Librosa | Audio processing and feature extraction |
-| NumPy | Numerical computations |
-| Scikit-learn | Feature scaling and nearest-neighbor classification |
-| SoundDevice | Live microphone input |
-| SoundFile | WAV audio handling |
-| PyWebView | Desktop application interface |
-| HTML, CSS, JavaScript | User interface |
-
-## Project Structure
-
-```text
-SneakBoard/
-│
-├── app.py            # Main application and sound recognition
-├── extractor.py      # Audio segmentation and onset detection
-├── ui.html           # Desktop application interface
-├── requirements.txt  # Python dependencies
-├── assets/           # Screenshots and demo assets
-└── triggers/         # Local trigger data and recordings
-```
+- **Your own triggers:** train on any short, distinct sound instead of fixed categories.
+- **Record or upload:** record 60 seconds in the app with a visual tap cue, or add `.wav` files.
+- **Automatic cleanup:** quiet and odd-sounding clips are set aside.
+- **Unfamiliar sound rejection:** sounds too far from your training data do nothing.
+- **Adjustable detection:** tune tolerance and minimum loudness, and watch the activity log.
+- **Three themes:** Kitty, Light and Dark.
 
 ## Installation
 
-### Prerequisites
+You need Python 3.10 or later and a working microphone. On macOS, allow microphone access for your terminal when asked. On Linux you also need PortAudio (`sudo dnf install portaudio` on Fedora, `sudo apt install libportaudio2` on Ubuntu).
 
-- Python 3.10 or later
-- A working microphone
-- A supported desktop environment
-- Qt dependencies for the PyWebView interface
-
-### 1. Clone the repository
 ```bash
 git clone https://github.com/Kavoyaa/SneakBoard.git
 cd SneakBoard
-```
-
-### 2. Create virtual environment
-```bash
 python3 -m venv .venv
 source .venv/bin/activate
-```
-
-### 3. Install required packages
-```bash
 pip install -r requirements.txt
-```
-Install the additional application dependencies:
-
-```bash
-pip install sounddevice "pywebview[qt]"
-```
-
-### 4. Run the program yippieee
-```bash
 python app.py
 ```
 
-The SneakBoard desktop interface should open.
+## Usage
 
-## How It Works
+1. **Create a trigger** and give it a name.
+2. **Add training data** with **Record** or **Add file**. Leave about a second between taps.
+3. **Enter a command**, such as `firefox` or `xdg-open https://mail.google.com`.
+4. **Start listening** and make the sound.
 
-1. **Create a Trigger:** Give your custom sound a name.
-2. **Add Training Samples:** Upload WAV files or record examples directly through the application.
-3. **Extract Audio Features:** The application segments recordings into individual sound clips and extracts MFCC-based features.
-4. **Filter Clips:** Quiet and unusual recordings are set aside to help keep the training data clean.
-4. **Build the Recognition Model:** The extracted features are standardized and indexed using a nearest-neighbor model.
-5. **Start Listening:** SneakBoard monitors live microphone input and detects sound events.
-6. **Recognize and Execute:** When a sound matches a trained trigger within the configured threshold, its associated command is executed.
+## How it works
 
-## 🔒 Security Note
+```mermaid
+flowchart LR
+    A[Audio] --> B[Onset detection]
+    B --> C[MFCC features]
+    C --> D[Nearest neighbour]
+    D --> E{Close enough?}
+    E -->|Yes| F[Run command]
+    E -->|No| G[Ignore]
+```
 
-SneakBoard can execute user-configured shell commands. Only configure commands that you understand and trust. Commands are executed with the permissions of the current user.
+Each sound is cut into a 0.3 second clip and summarised using MFCCs. A new sound is matched to its single closest training clip (k = 1). It only counts if the distance is within that trigger's limit, which is based on how much its own clips differ from each other.
 
+## Tech stack
 
+| Technology | Purpose |
+|---|---|
+| Python | Application logic |
+| librosa, NumPy | Audio processing and features |
+| scikit-learn | Scaling and nearest-neighbour search |
+| sounddevice, soundfile | Microphone input and WAV files |
+| pywebview | Desktop window |
+| HTML, CSS, JavaScript | Interface |
 
+## Project structure
 
+```text
+SneakBoard/
+├── app.py            # Application and sound recognition
+├── extractor.py      # Clip splitting and features
+├── evaluate.py       # Model evaluation
+├── ui.html           # Interface
+├── requirements.txt  # Dependencies
+├── assets/           # Banner and screenshots
+└── triggers/         # Your training data (created on first run)
+```
 
+To run `evaluate.py`, also install matplotlib with `pip install matplotlib`.
 
+## Security
 
+SneakBoard runs the shell commands you configure, with your user's permissions. Only add commands you understand and trust, and remember that a false detection will run the command too.
 
+## License
 
-
-
-
-
-
+Released under the [GNU General Public License v3.0](LICENSE).
